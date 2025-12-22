@@ -1,0 +1,32 @@
+services:
+  watcher:
+    build: .
+    volumes:
+      - .:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - proxy
+    command: sh -c "go run *.go" 
+
+  whoami01:
+    image: "traefik/whoami"
+    depends_on:
+      - watcher
+    networks:
+      - proxy
+    labels:
+      - "prefix=/api/one"
+      
+  whoami02:
+    image: "traefik/whoami"
+    depends_on:
+      - watcher
+    networks:
+      - proxy
+    labels:
+      - "prefix=/api/two"
+      - "timeout=5m"
+
+networks:
+  proxy:
+    name: proxy
