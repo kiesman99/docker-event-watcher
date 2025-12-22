@@ -1,4 +1,4 @@
-package main
+package docker
 
 import (
 	"context"
@@ -47,7 +47,7 @@ func NewProvider(apiClient *client.Client) *Provider {
 	}
 }
 
-func (p *Provider) handleDockerEvent(m events.Message) error {
+func (p *Provider) HandleDockerEvent(m events.Message) error {
 	if m.Type != events.ContainerEventType {
 		// we don't want to handle other events than container events
 		return nil
@@ -72,7 +72,7 @@ func (p *Provider) handleDockerEvent(m events.Message) error {
 	return nil
 }
 
-func (p *Provider) handleDockerEventsError(err error) {
+func (p *Provider) HandleDockerEventsError(err error) {
 	fmt.Printf("Received error in event stream: %v", err)
 	panic(err)
 }

@@ -6,7 +6,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - proxy
-    command: sh -c "go run *.go" 
+    command: sh -c "go run ./cmd/main.go" 
 
   whoami01:
     image: "traefik/whoami"

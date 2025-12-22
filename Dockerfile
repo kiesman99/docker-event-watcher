@@ -5,4 +5,4 @@ WORKDIR /app
 COPY go.mod go.sum /
 RUN go mod download
 
-CMD ["sh", "-c", "go run *.go"]
+CMD ["sh", "-c", "go run ./cmd/main.go"]

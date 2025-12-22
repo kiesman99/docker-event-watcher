@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/kiesman99/docker-event-watcher/internal/provider/docker"
 	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/client"
 )
@@ -22,7 +23,7 @@ func main() {
 	}
 	defer apiClient.Close()
 
-	provider := NewProvider(apiClient)
+	provider := docker.NewProvider(apiClient)
 
 	filters := make(client.Filters)
 	filters.Add("event", string(events.ActionStart), string(events.ActionDie))
@@ -37,9 +38,9 @@ func main() {
 		for {
 			select {
 			case msg := <-eventResult.Messages:
-				provider.handleDockerEvent(msg)
+				provider.HandleDockerEvent(msg)
 			case err := <-eventResult.Err:
-				provider.handleDockerEventsError(err)
+				provider.HandleDockerEventsError(err)
 			}
 		}
 	}()
