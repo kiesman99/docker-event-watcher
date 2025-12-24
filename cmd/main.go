@@ -12,14 +12,8 @@ import (
 )
 
 func main() {
-
 	zerolog.TimeFieldFormat = zerolog.TimeFormatUnix
-
 	log.Info().Msg("This applications should run in docker")
-
-	// if !isRunningInContainer() {
-	// 	log.Fatalln("This app needs to run in a docker container. Look into the readme for more details")
-	// }
 
 	apiClient, err := client.New(client.FromEnv)
 	if err != nil {
@@ -56,12 +50,4 @@ func main() {
 	<-c
 	log.Info().Msg("exit watcher")
 	done <- true
-}
-
-func isRunningInContainer() bool {
-	if _, err := os.Stat("/dockerenv"); err != nil {
-		return false
-	}
-
-	return true
 }
