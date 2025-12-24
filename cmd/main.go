@@ -1,11 +1,11 @@
 package main
 
 import (
-	"context"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/kiesman99/docker-event-watcher/internal/provider/docker"
-	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/client"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -31,38 +31,31 @@ func main() {
 
 	provider := docker.NewProvider(apiClient)
 
-	filters := make(client.Filters)
-	filters.Add("event", string(events.ActionStart), string(events.ActionDie))
-	filters.Add("type", string(events.ContainerEventType))
+	done := make(chan bool)
 
-	eventResult := apiClient.Events(context.Background(), client.EventsListOptions{
-		Filters: filters,
-	})
+	go provider.Start(done)
 
 	go func() {
-		log.Info().Msg("listening for docker events...")
 		for {
-			select {
-			case msg := <-eventResult.Messages:
-				provider.HandleDockerEvent(msg)
-			case err := <-eventResult.Err:
-				provider.HandleDockerEventsError(err)
-			}
+			event := <-provider.Events
+
+			log.Info().
+				Str("type", string(event.Type)).
+				Str("id", event.ID).
+				Str("networkname", event.NetworkName).
+				Str("prefix", event.Prefix).
+				Str("backend", event.Backend).
+				Str("timeout", event.Timeout).
+				Send()
 		}
 	}()
 
-	for {
-		event := <-provider.Events
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, syscall.SIGTERM, syscall.SIGINT)
 
-		log.Info().
-			Str("type", string(event.Type)).
-			Str("id", event.ID).
-			Str("networkname", event.NetworkName).
-			Str("prefix", event.Prefix).
-			Str("backend", event.Backend).
-			Str("timeout", event.Timeout).
-			Send()
-	}
+	<-c
+	log.Info().Msg("exit watcher")
+	done <- true
 }
 
 func isRunningInContainer() bool {

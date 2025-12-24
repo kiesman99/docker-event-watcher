@@ -9,6 +9,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+// TODO: make interface and extract implementation for docker
 type Provider struct {
 	dockerClient *client.Client
 	Events       chan ProviderEvent
@@ -45,6 +46,34 @@ func NewProvider(apiClient *client.Client) *Provider {
 		containerID:  hostname,
 		networkNames: networkNames,
 	}
+}
+
+func (p *Provider) Start(done <-chan bool) {
+	log.Info().Msg("listening for docker events...")
+
+	filters := make(client.Filters)
+	filters.Add("event", string(events.ActionStart), string(events.ActionDie))
+	filters.Add("type", string(events.ContainerEventType))
+
+	eventResult := p.dockerClient.Events(context.Background(), client.EventsListOptions{
+		Filters: filters,
+	})
+
+	for {
+		select {
+		case msg := <-eventResult.Messages:
+			p.HandleDockerEvent(msg)
+		case err := <-eventResult.Err:
+			p.HandleDockerEventsError(err)
+		case _ = <-done:
+			// TODO: end application here
+			p.Close()
+		}
+	}
+}
+
+func (p *Provider) Close() {
+
 }
 
 func (p *Provider) HandleDockerEvent(m events.Message) error {
