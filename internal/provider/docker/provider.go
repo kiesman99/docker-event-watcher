@@ -2,12 +2,11 @@ package docker
 
 import (
 	"context"
-	"fmt"
-	"log"
 	"os"
 
 	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/client"
+	"github.com/rs/zerolog/log"
 )
 
 type Provider struct {
@@ -23,12 +22,13 @@ func NewProvider(apiClient *client.Client) *Provider {
 	// hostname should be equivalent to the docker container id
 	hostname, err := os.Hostname()
 	if err != nil {
-		log.Fatalln("Could not determine hostname")
+		log.Fatal().Err(err).Msg("could not determine hostname")
+
 	}
 
 	selfInspectResult, err := apiClient.ContainerInspect(context.Background(), hostname, client.ContainerInspectOptions{})
 	if err != nil {
-		log.Fatalf("Could not inspect the container environment: %v", err)
+		log.Fatal().Err(err).Msg("Could not inspect the container environment")
 	}
 
 	networks := selfInspectResult.Container.NetworkSettings.Networks
@@ -73,6 +73,6 @@ func (p *Provider) HandleDockerEvent(m events.Message) error {
 }
 
 func (p *Provider) HandleDockerEventsError(err error) {
-	fmt.Printf("Received error in event stream: %v", err)
+	log.Err(err).Msg("Received error in event stream")
 	panic(err)
 }

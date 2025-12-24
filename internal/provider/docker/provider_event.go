@@ -7,6 +7,7 @@ import (
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/client"
+	"github.com/rs/zerolog/log"
 )
 
 type ProviderEventType string
@@ -58,14 +59,7 @@ func determineType(action events.Action) (ProviderEventType, error) {
 }
 
 func determineBackend(inspectResult client.ContainerInspectResult) string {
-	fmt.Println(inspectResult.Container.NetworkSettings.Networks)
-
 	for _, networkConfig := range inspectResult.Container.NetworkSettings.Networks {
-		// fmt.Println("@@@@@@")
-		// fmt.Printf("Networkname: %s\n", networkName)
-		// fmt.Printf("IP: %s\n", networkConfig.IPAddress)
-		// fmt.Printf("DNS Names: %v\n", networkConfig.DNSNames)
-		// fmt.Println("@@@@@@")
 
 		if len(networkConfig.DNSNames) > 0 {
 			return fmt.Sprintf("http://%s:%s", networkConfig.DNSNames[0], "80")
@@ -94,7 +88,7 @@ func determineTimeout(attr map[string]string) time.Duration {
 	if timeout != "" {
 		parsed, err := time.ParseDuration(timeout)
 		if err != nil {
-			fmt.Printf("Could not determine timeout of value '%s', took default", timeout)
+			log.Warn().Msg(fmt.Sprintf("Could not determine timeout of value '%s', took default", timeout))
 			return DEFAULT_TIMEOUT
 		}
 

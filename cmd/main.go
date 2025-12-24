@@ -2,16 +2,20 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"os"
 
 	"github.com/kiesman99/docker-event-watcher/internal/provider/docker"
 	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/client"
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 )
 
 func main() {
+
+	zerolog.TimeFieldFormat = zerolog.TimeFormatUnix
+
+	log.Info().Msg("This applications should run in docker")
 
 	// if !isRunningInContainer() {
 	// 	log.Fatalln("This app needs to run in a docker container. Look into the readme for more details")
@@ -19,9 +23,11 @@ func main() {
 
 	apiClient, err := client.New(client.FromEnv)
 	if err != nil {
+		log.Err(err).Msg("unable to create docker api client")
 		panic(err)
 	}
 	defer apiClient.Close()
+	log.Info().Msg("created docker api client")
 
 	provider := docker.NewProvider(apiClient)
 
@@ -34,7 +40,7 @@ func main() {
 	})
 
 	go func() {
-		fmt.Println("Listening for docker events...")
+		log.Info().Msg("listening for docker events...")
 		for {
 			select {
 			case msg := <-eventResult.Messages:
@@ -48,13 +54,14 @@ func main() {
 	for {
 		event := <-provider.Events
 
-		bytes, err := json.Marshal(event)
-		if err != nil {
-			fmt.Println("Could not marshal event")
-			return
-		}
-
-		fmt.Println(string(bytes))
+		log.Info().
+			Str("type", string(event.Type)).
+			Str("id", event.ID).
+			Str("networkname", event.NetworkName).
+			Str("prefix", event.Prefix).
+			Str("backend", event.Backend).
+			Str("timeout", event.Timeout).
+			Send()
 	}
 }
 
